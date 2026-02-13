@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Valentine 💘</title>
+  <style>
+    * { box-sizing: border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      overflow:hidden;
+      display:grid;
+      place-items:center;
+      background: url("background.jpg") center/cover no-repeat fixed;
+    }
+    .overlay{
+      position:fixed;
+      inset:0;
+      background: rgba(0,0,0,0.35);
+      pointer-events:none;
+    }
+    .card{
+      position:relative;
+      width:min(760px, calc(100vw - 32px));
+      padding:22px;
+      border-radius:18px;
+      background: rgba(255,255,255,0.10);
+      border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(6px);
+      color:#fff;
+      text-align:center;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.45);
+    }
+    h1{ margin: 0 0 10px; font-size: 30px; }
+    p{ margin: 0 0 18px; font-size: 16px; opacity: 0.95; }
+
+    /* Slot-ul pentru poză/GIF */
+    .media{
+      width:min(420px, 100%);
+      height:auto;
+      border-radius:14px;
+      border:1px solid rgba(255,255,255,0.25);
+      display:block;
+      margin: 0 auto 16px;
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      justify-content:center;
+      align-items:center;
+      flex-wrap:wrap;
+      margin-top: 6px;
+    }
+    button{
+      border:0;
+      border-radius:999px;
+      padding:12px 18px;
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      user-select:none;
+      transition: transform .08s ease;
+    }
+    button:active{ transform: scale(0.98); }
+
+    #yesBtn{ background:#38e59b; color:#062013; }
+
+    #noBtn{
+      position: fixed;
+      left: 50%;
+      top: 75%;
+      transform: translate(-50%, -50%);
+      background:#ff5a7a;
+      color:#2a0811;
+      z-index: 10;
+    }
+
+    .small{ margin-top:10px; font-size:13px; opacity:0.85; }
+  </style>
+</head>
+<body>
+  <div class="overlay"></div>
+
+  <div class="card">
+    <h1>💘 Happy Valentine’s Day!</h1>
+    <p>Vrei să fii iubita mea? 🥺👉👈</p>
+
+    <!-- AICI e “slotul” în care va fi poza, apoi GIF-ul -->
+    <img id="mediaEl" class="media" src="poza.jpeg" alt="Poza noastră" />
+
+    <div class="actions">
+      <button id="yesBtn">Yes 💖</button>
+    </div>
+
+    <div class="small" id="status"></div>
+  </div>
+
+  <button id="noBtn">No 🙃</button>
+
+  <script>
+  const yesBtn = document.getElementById("yesBtn");
+  const noBtn = document.getElementById("noBtn");
+  const mediaEl = document.getElementById("mediaEl");
+  const statusEl = document.getElementById("status");
+
+  const PHOTO_SRC = "poza.jpg";
+  const GIF_SRC   = "happy.gif";
+
+  // YES = schimbă poza cu GIF
+  yesBtn.addEventListener("click", () => {
+    mediaEl.src = GIF_SRC;
+    mediaEl.alt = "GIF";
+    statusEl.textContent = "Yaaay! 🎉";
+  });
+
+  // ===== NO behaviour =====
+  let fleeCount = 0;
+  const FLEES_BEFORE_REST = 3;
+  let isResting = false;
+
+  function moveNo() {
+    if (isResting) return;
+
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+
+    const rect = noBtn.getBoundingClientRect();
+    const bw = rect.width;
+    const bh = rect.height;
+
+    const margin = 12;
+
+    const x = Math.random() * (vw - bw - 2 * margin) + margin;
+    const y = Math.random() * (vh - bh - 2 * margin) + margin;
+
+    noBtn.style.left = `${x}px`;
+    noBtn.style.top  = `${y}px`;
+    noBtn.style.transform = "translate(0, 0)";
+  }
+
+  function maybeRest() {
+    fleeCount++;
+    if (fleeCount >= FLEES_BEFORE_REST) {
+      isResting = true;
+      statusEl.textContent = "Ok… acum chiar poți apăsa 😅";
+    }
+  }
+
+  // fuge la hover
+  noBtn.addEventListener("mouseenter", () => {
+    if (isResting) return;
+    moveNo();
+    maybeRest();
+  });
+
+  // mobil
+  noBtn.addEventListener("touchstart", (e) => {
+    if (isResting) return;
+    e.preventDefault();
+    moveNo();
+    maybeRest();
+  }, { passive: false });
+
+  // CLICK PE NO
+  noBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+
+    if (isResting) {
+      statusEl.textContent = "Prea târziu 😈";
+      // după ce a fost apăsat → revine la modul fugă
+      isResting = false;
+      fleeCount = 0;
+
+      setTimeout(() => {
+        statusEl.textContent = "";
+        moveNo();
+      }, 200);
+    } else {
+      moveNo();
+    }
+  });
+
+  moveNo();
+</script>
+</body>
+</html>

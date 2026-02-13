@@ -4,46 +4,70 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Valentine 💘</title>
+
   <style>
     * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
     body{
       margin:0;
-      min-height:100vh;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       overflow:hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       display:grid;
       place-items:center;
-      background: url("background.jpg") center/cover no-repeat fixed;
+
+      /* mobile-friendly viewport */
+      min-height: 100svh;
+      background: #000; /* fallback */
     }
-    .overlay{
-      position:fixed;
-      inset:0;
-      background: rgba(0,0,0,0.35);
-      pointer-events:none;
+
+    /* Background stabil (bun pe mobil) */
+    body::before{
+      content:"";
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background: url("background.jpg") center/cover no-repeat;
+      transform: scale(1.05);
     }
+
+    /* Overlay (întunecă puțin ca textul să fie lizibil) */
+    body::after{
+      content:"";
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: rgba(0,0,0,0.38);
+    }
+
     .card{
       position:relative;
-      width:min(760px, calc(100vw - 32px));
-      padding:22px;
+      width:min(760px, calc(100vw - 24px));
+      padding:20px;
       border-radius:18px;
       background: rgba(255,255,255,0.10);
       border: 1px solid rgba(255,255,255,0.18);
-      backdrop-filter: blur(6px);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       color:#fff;
       text-align:center;
       box-shadow: 0 24px 80px rgba(0,0,0,0.45);
     }
+
     h1{ margin: 0 0 10px; font-size: 30px; }
-    p{ margin: 0 0 18px; font-size: 16px; opacity: 0.95; }
+    p { margin: 0 0 18px; font-size: 16px; opacity: 0.95; }
 
     /* Slot-ul pentru poză/GIF */
     .media{
-      width:min(420px, 100%);
-      height:auto;
-      border-radius:14px;
-      border:1px solid rgba(255,255,255,0.25);
+      width: min(420px, 100%);
+      max-height: 52svh;       /* să nu ocupe tot ecranul pe mobil */
+      height: auto;
+      object-fit: cover;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.25);
       display:block;
       margin: 0 auto 16px;
+      background: rgba(255,255,255,0.06);
     }
 
     .actions{
@@ -54,6 +78,7 @@
       flex-wrap:wrap;
       margin-top: 6px;
     }
+
     button{
       border:0;
       border-radius:999px;
@@ -66,7 +91,10 @@
     }
     button:active{ transform: scale(0.98); }
 
-    #yesBtn{ background:#38e59b; color:#062013; }
+    #yesBtn{
+      background:#38e59b;
+      color:#062013;
+    }
 
     #noBtn{
       position: fixed;
@@ -79,16 +107,21 @@
     }
 
     .small{ margin-top:10px; font-size:13px; opacity:0.85; }
+
+    @media (max-width: 480px){
+      h1{ font-size: 24px; }
+      p{ font-size: 15px; }
+      button{ padding: 12px 16px; font-size: 16px; }
+    }
   </style>
 </head>
-<body>
-  <div class="overlay"></div>
 
+<body>
   <div class="card">
     <h1>💘 Happy Valentine’s Day!</h1>
     <p>Vrei să fii iubita mea? 🥺👉👈</p>
 
-    <!-- AICI e “slotul” în care va fi poza, apoi GIF-ul -->
+    <!-- Slot poză / GIF -->
     <img id="mediaEl" class="media" src="poza.jpeg" alt="Poza noastră" />
 
     <div class="actions">
@@ -101,89 +134,95 @@
   <button id="noBtn">No 🙃</button>
 
   <script>
-  const yesBtn = document.getElementById("yesBtn");
-  const noBtn = document.getElementById("noBtn");
-  const mediaEl = document.getElementById("mediaEl");
-  const statusEl = document.getElementById("status");
+    const yesBtn = document.getElementById("yesBtn");
+    const noBtn = document.getElementById("noBtn");
+    const mediaEl = document.getElementById("mediaEl");
+    const statusEl = document.getElementById("status");
 
-  const PHOTO_SRC = "poza.jpg";
-  const GIF_SRC   = "happy.gif";
+    // IMPORTANT: aici pui EXACT numele fișierelor tale
+    const PHOTO_SRC = "poza.jpeg";
+    const GIF_SRC   = "happy.gif";
 
-  // YES = schimbă poza cu GIF
-  yesBtn.addEventListener("click", () => {
-    mediaEl.src = GIF_SRC;
-    mediaEl.alt = "GIF";
-    statusEl.textContent = "Yaaay! 🎉";
-  });
+    // YES: schimbă poza cu GIF în același loc
+    yesBtn.addEventListener("click", () => {
+      mediaEl.src = GIF_SRC;
+      mediaEl.alt = "GIF";
+      statusEl.textContent = "Yaaay! 🎉";
+    });
 
-  // ===== NO behaviour =====
-  let fleeCount = 0;
-  const FLEES_BEFORE_REST = 3;
-  let isResting = false;
+    // NO: fuge de 3 ori, apoi stă până e apăsat
+    let fleeCount = 0;
+    const FLEES_BEFORE_REST = 3;
+    let isResting = false;
 
-  function moveNo() {
-    if (isResting) return;
+    function moveNo() {
+      if (isResting) return;
 
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
 
-    const rect = noBtn.getBoundingClientRect();
-    const bw = rect.width;
-    const bh = rect.height;
+      const rect = noBtn.getBoundingClientRect();
+      const bw = rect.width;
+      const bh = rect.height;
 
-    const margin = 12;
+      const margin = 12;
 
-    const x = Math.random() * (vw - bw - 2 * margin) + margin;
-    const y = Math.random() * (vh - bh - 2 * margin) + margin;
+      const x = Math.random() * (vw - bw - 2 * margin) + margin;
+      const y = Math.random() * (vh - bh - 2 * margin) + margin;
 
-    noBtn.style.left = `${x}px`;
-    noBtn.style.top  = `${y}px`;
-    noBtn.style.transform = "translate(0, 0)";
-  }
-
-  function maybeRest() {
-    fleeCount++;
-    if (fleeCount >= FLEES_BEFORE_REST) {
-      isResting = true;
-      statusEl.textContent = "Ok… acum chiar poți apăsa 😅";
+      noBtn.style.left = `${x}px`;
+      noBtn.style.top  = `${y}px`;
+      noBtn.style.transform = "translate(0, 0)";
     }
-  }
 
-  // fuge la hover
-  noBtn.addEventListener("mouseenter", () => {
-    if (isResting) return;
-    moveNo();
-    maybeRest();
-  });
+    function maybeRest() {
+      fleeCount++;
+      if (fleeCount >= FLEES_BEFORE_REST) {
+        isResting = true;
+        statusEl.textContent = "Ok… acum chiar poți apăsa 😅";
+      }
+    }
 
-  // mobil
-  noBtn.addEventListener("touchstart", (e) => {
-    if (isResting) return;
-    e.preventDefault();
-    moveNo();
-    maybeRest();
-  }, { passive: false });
-
-  // CLICK PE NO
-  noBtn.addEventListener("click", (e) => {
-    e.preventDefault();
-
-    if (isResting) {
-      statusEl.textContent = "Prea târziu 😈";
-      // după ce a fost apăsat → revine la modul fugă
-      isResting = false;
-      fleeCount = 0;
-
-      setTimeout(() => {
-        statusEl.textContent = "";
-        moveNo();
-      }, 200);
-    } else {
+    // Desktop: fuge la hover
+    noBtn.addEventListener("mouseenter", () => {
+      if (isResting) return;
       moveNo();
-    }
-  });
+      maybeRest();
+    });
 
-  moveNo();
-</script>
+    // Mobile: fuge la touch (până intră în resting)
+    noBtn.addEventListener("touchstart", (e) => {
+      if (isResting) return;
+      e.preventDefault();
+      moveNo();
+      maybeRest();
+    }, { passive: false });
+
+    // Click pe NO:
+    // - dacă e resting: îl lași să fie apăsat, apoi revine la fugă
+    // - dacă nu e resting: fuge instant
+    noBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+
+      if (isResting) {
+        statusEl.textContent = "Prea târziu 😈";
+        isResting = false;
+        fleeCount = 0;
+
+        setTimeout(() => {
+          statusEl.textContent = "";
+          moveNo();
+        }, 250);
+      } else {
+        moveNo();
+      }
+    });
+
+    // Asigură-te că pornește cu poza corectă
+    mediaEl.src = PHOTO_SRC;
+
+    // poziție inițială pentru NO
+    moveNo();
+  </script>
 </body>
 </html>
